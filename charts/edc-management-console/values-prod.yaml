@@ -517,7 +517,7 @@ backend:
   ## Additional volumes on the output Deployment definition.
   persistence:
     enabled: true
-    storageClass: premium-perf1-stackit
+    storageClass: ""        # empty: the cluster assigns its default StorageClass
     size: 1Gi
     accessModes:
       - ReadWriteOnce
