@@ -53,6 +53,11 @@ spec:
         - values-staging.yaml
 
       parameters:
+        # Our existing backend PVC was created with this class and a bound
+        # PVC's class cannot change, so it is pinned here, not in the chart.
+        - name: backend.persistence.storageClass
+          value: premium-perf1-stackit
+
         # Staging backend image
         # Existing Harbor image tag if provided,
         # otherwise manual image tag or current Git SHA.

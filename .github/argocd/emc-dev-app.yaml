@@ -50,6 +50,11 @@ spec:
         - values-dev.yaml
 
       parameters:
+        # Our existing backend PVC was created with this class and a bound
+        # PVC's class cannot change, so it is pinned here, not in the chart.
+        - name: backend.persistence.storageClass
+          value: premium-perf1-stackit
+
         # Backend Docker image tag.
         # CI/CD injects the selected backend and frontend image tags.        
         # 1. Manual image tag, when provided.
