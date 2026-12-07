@@ -515,6 +515,12 @@ backend:
           key: token
 
   ## Additional volumes on the output Deployment definition.
+  persistence:
+    enabled: true
+    storageClass: ""        # empty: the cluster assigns its default StorageClass
+    size: 1Gi
+    accessModes:
+      - ReadWriteOnce
   volumes:
     # -- persist the backend configuration
     - name: emc-backend-config
