@@ -27,10 +27,12 @@ of it through `app.dependency_overrides`.
 """
 from dataclasses import dataclass
 
-from fastapi import Depends, Request
+from typing import Optional
+
+from fastapi import Depends, Header, Request
 
 from app.auth.keycloak_config import keycloak_openid
-from app.auth.roles import require_admin
+from app.auth.roles import is_provisioner, require_admin
 from app.core import config
 from app.managers.cluster_manager import ClusterManager
 from app.managers.database_manager import DatabaseManager
@@ -94,9 +96,15 @@ def get_admin_user(user: dict = Depends(require_admin)) -> dict:
     return user
 
 
-def get_scope(user: dict = Depends(get_current_user)) -> ComponentScope:
-    return ComponentScope.for_user(user)
+OnBehalfOf = Header(None, alias="X-On-Behalf-Of-Bpn",
+                    description="Provisioner only: the company to act for.")
 
 
-def get_admin_scope(user: dict = Depends(get_admin_user)) -> ComponentScope:
-    return ComponentScope.for_user(user)
+def get_scope(user: dict = Depends(get_current_user),
+              on_behalf_of: Optional[str] = OnBehalfOf) -> ComponentScope:
+    return ComponentScope.for_user(user, on_behalf_of, may_act_for_others=is_provisioner(user))
+
+
+def get_admin_scope(user: dict = Depends(get_admin_user),
+                    on_behalf_of: Optional[str] = OnBehalfOf) -> ComponentScope:
+    return ComponentScope.for_user(user, on_behalf_of, may_act_for_others=is_provisioner(user))

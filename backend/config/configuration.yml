@@ -176,6 +176,9 @@ components:
             value: 'management'
           - path: controlplane.ingresses[0].hostname
             from: cp_hostname
+          - path: controlplane.endpoints.management.authKey
+            from: management_api_key
+            when: management_api_key
           - path: controlplane.ingresses[0].certManager.clusterIssuer
             value: 'letsencrypt-int'
           - path: controlplane.ingresses[0].className
@@ -275,6 +278,9 @@ components:
         value: 'management'
       - path: controlplane.ingresses[0].hostname
         from: cp_hostname
+      - path: controlplane.endpoints.management.authKey
+        from: management_api_key
+        when: management_api_key
       - path: controlplane.ingresses[0].certManager.clusterIssuer
         value: 'letsencrypt-int'
       - path: controlplane.ingresses[0].className

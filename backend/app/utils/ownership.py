@@ -31,10 +31,14 @@ This decides what a caller may *see*; :mod:`app.auth.roles` decides what they ma
 the company they act for.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Optional
 
 from app.utils.errors import Forbidden
+
+
+BPNL = re.compile(r"^BPNL[0-9A-Z]{12}$")
 
 
 def normalize_bpn(value) -> str:
@@ -61,13 +65,31 @@ class ComponentScope:
         return self.bpn is not None and normalize_bpn(getattr(record, "bpn", "")) == self.bpn
 
     @classmethod
-    def for_user(cls, user: Optional[dict]) -> "ComponentScope":
+    def for_user(cls, user: Optional[dict], on_behalf_of: Optional[str] = None,
+                 may_act_for_others: bool = False) -> "ComponentScope":
         """The scope of a caller, from their verified claims.
 
         Every account in the dataspace acts for exactly one company, so a token
         carrying no BPN has no company to be scoped to and the request is
-        refused rather than widened.
+        refused rather than widened. The one exception is a provisioner
+        (``may_act_for_others``), which acts for exactly the company named in
+        ``on_behalf_of`` - never for "all", and never by default.
         """
+        if on_behalf_of is not None:
+            if not may_act_for_others:
+                raise Forbidden(
+                    "Only a provisioner may act on behalf of another company.",
+                    code="ON_BEHALF_NOT_ALLOWED",
+                    hint="Drop the X-On-Behalf-Of-Bpn header, or assign the 'Provisioner' role "
+                         "to the calling service account.",
+                )
+            target = normalize_bpn(on_behalf_of)
+            if not BPNL.match(target):
+                raise Forbidden(
+                    f"'{on_behalf_of}' is not a company BPN (BPNL followed by 12 characters).",
+                    code="ON_BEHALF_BPN_INVALID",
+                )
+            return cls(target)
         bpn = normalize_bpn((user or {}).get("bpn"))
         if not bpn:
             raise Forbidden(

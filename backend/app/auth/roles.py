@@ -40,6 +40,7 @@ from app.utils.errors import Forbidden
 
 ADMIN = "Admin"
 USER = "User"
+PROVISIONER = "Provisioner"
 
 
 def is_admin(user) -> bool:
@@ -47,14 +48,20 @@ def is_admin(user) -> bool:
     return ADMIN in ((user or {}).get("roles") or ())
 
 
+def is_provisioner(user) -> bool:
+    """Whether this caller may act for a company other than its own."""
+    return PROVISIONER in ((user or {}).get("roles") or ())
+
+
 async def require_admin(user=Depends(keycloak_openid.get_current_user)) -> dict:
-    """Admit the request only for a caller holding :data:`ADMIN`.
+    """Admit the request only for a caller holding :data:`ADMIN` (or
+    :data:`PROVISIONER`, which writes for the company it names).
 
     Used in place of ``get_current_user`` on the write endpoints, so the role
     check is part of the route's declared dependencies rather than a test
     repeated inside each handler.
     """
-    if not is_admin(user):
+    if not (is_admin(user) or is_provisioner(user)):
         raise Forbidden(
             "Your account has view-only access to this console.",
             code="ROLE_REQUIRED",
